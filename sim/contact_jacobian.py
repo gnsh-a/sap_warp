@@ -417,6 +417,8 @@ def _scatter_sap_contacts_to_env_direct(
     rigid_contact_normal: wp.array(dtype=wp.vec3),
     rigid_contact_margin0: wp.array(dtype=wp.float32),
     rigid_contact_margin1: wp.array(dtype=wp.float32),
+    rigid_contact_stiffness: wp.array(dtype=wp.float32),
+    use_contact_stiffness: int,
     body_q: wp.array(dtype=wp.transformd),
     body_jac_local: wp.array(dtype=wp.float64, ndim=3),
     env_contact_count: wp.array(dtype=int),
@@ -495,6 +497,15 @@ def _scatter_sap_contacts_to_env_direct(
     if denom != wp.float64(0.0):
         w0 = k0 / denom
         w1 = k1 / denom
+    contact_k = _sap_combine_stiffness(k0, k1)
+    # Collision producers may provide an already-combined contact stiffness.
+    # Prefer it over shape material stiffness when it is present and usable.
+    if use_contact_stiffness != 0:
+        contact_k_candidate = wp.float64(rigid_contact_stiffness[tid])
+        if wp.isfinite(contact_k_candidate) and contact_k_candidate > wp.float64(0.0):
+            contact_k = contact_k_candidate
+            w0 = wp.float64(0.5)
+            w1 = wp.float64(0.5)
     pC = w0 * x0 + w1 * x1
 
     env_contact_body0[env, slot] = b0
@@ -508,7 +519,7 @@ def _scatter_sap_contacts_to_env_direct(
         - wp.float64(rigid_contact_margin1[tid])
     )
     env_contact_mu[env, slot] = _contact_mu_pair(shape_material_mu, sh0, sh1, fallback_mu)
-    env_contact_k[env, slot] = _sap_combine_stiffness(k0, k1)
+    env_contact_k[env, slot] = contact_k
     env_contact_tau[env, slot] = _contact_tau_pair(shape_material_tau, sh0, sh1, fallback_tau)
 
     # R_WC is stored with world rows and contact-frame columns.
@@ -578,6 +589,8 @@ def _scatter_sap_contacts_to_env_direct_f32_pose(
     rigid_contact_normal: wp.array(dtype=wp.vec3),
     rigid_contact_margin0: wp.array(dtype=wp.float32),
     rigid_contact_margin1: wp.array(dtype=wp.float32),
+    rigid_contact_stiffness: wp.array(dtype=wp.float32),
+    use_contact_stiffness: int,
     body_q: wp.array(dtype=wp.transform),
     body_jac_local: wp.array(dtype=wp.float64, ndim=3),
     env_contact_count: wp.array(dtype=int),
@@ -663,6 +676,15 @@ def _scatter_sap_contacts_to_env_direct_f32_pose(
     if denom != wp.float32(0.0):
         w0 = k0f / denom
         w1 = k1f / denom
+    contact_k = _sap_combine_stiffness(k0, k1)
+    # Collision producers may provide an already-combined contact stiffness.
+    # Prefer it over shape material stiffness when it is present and usable.
+    if use_contact_stiffness != 0:
+        contact_k_candidate = wp.float64(rigid_contact_stiffness[tid])
+        if wp.isfinite(contact_k_candidate) and contact_k_candidate > wp.float64(0.0):
+            contact_k = contact_k_candidate
+            w0 = wp.float32(0.5)
+            w1 = wp.float32(0.5)
     pC = w0 * x0 + w1 * x1
 
     env_contact_body0[env, slot] = b0
@@ -676,7 +698,7 @@ def _scatter_sap_contacts_to_env_direct_f32_pose(
         - wp.float64(rigid_contact_margin1[tid])
     )
     env_contact_mu[env, slot] = _contact_mu_pair(shape_material_mu, sh0, sh1, fallback_mu)
-    env_contact_k[env, slot] = _sap_combine_stiffness(k0, k1)
+    env_contact_k[env, slot] = contact_k
     env_contact_tau[env, slot] = _contact_tau_pair(shape_material_tau, sh0, sh1, fallback_tau)
 
     env_contact_R_WC[env, slot, 0, 0] = wp.float64(cx.x)
@@ -764,6 +786,8 @@ def _scatter_sap_contacts_to_env_direct_f64(
     rigid_contact_normal: wp.array(dtype=wp.vec3d),
     rigid_contact_margin0: wp.array(dtype=wp.float64),
     rigid_contact_margin1: wp.array(dtype=wp.float64),
+    rigid_contact_stiffness: wp.array(dtype=wp.float32),
+    use_contact_stiffness: int,
     body_q: wp.array(dtype=wp.transformd),
     body_jac_local: wp.array(dtype=wp.float64, ndim=3),
     env_contact_count: wp.array(dtype=int),
@@ -835,6 +859,15 @@ def _scatter_sap_contacts_to_env_direct_f64(
     if denom != wp.float64(0.0):
         w0 = k0 / denom
         w1 = k1 / denom
+    contact_k = _sap_combine_stiffness(k0, k1)
+    # Collision producers may provide an already-combined contact stiffness.
+    # Prefer it over shape material stiffness when it is present and usable.
+    if use_contact_stiffness != 0:
+        contact_k_candidate = wp.float64(rigid_contact_stiffness[tid])
+        if wp.isfinite(contact_k_candidate) and contact_k_candidate > wp.float64(0.0):
+            contact_k = contact_k_candidate
+            w0 = wp.float64(0.5)
+            w1 = wp.float64(0.5)
     pC = w0 * x0 + w1 * x1
 
     env_contact_body0[env, slot] = b0
@@ -844,7 +877,7 @@ def _scatter_sap_contacts_to_env_direct_f64(
     env_contact_point[env, slot] = pC
     env_contact_phi0[env, slot] = wp.dot(x1 - x0, cz) - rigid_contact_margin0[tid] - rigid_contact_margin1[tid]
     env_contact_mu[env, slot] = _contact_mu_pair(shape_material_mu, sh0, sh1, fallback_mu)
-    env_contact_k[env, slot] = _sap_combine_stiffness(k0, k1)
+    env_contact_k[env, slot] = contact_k
     env_contact_tau[env, slot] = _contact_tau_pair(shape_material_tau, sh0, sh1, fallback_tau)
 
     env_contact_R_WC[env, slot, 0, 0] = cx.x
@@ -913,6 +946,8 @@ def _scatter_sap_contacts_to_env_direct_f64_f32_pose(
     rigid_contact_normal: wp.array(dtype=wp.vec3d),
     rigid_contact_margin0: wp.array(dtype=wp.float64),
     rigid_contact_margin1: wp.array(dtype=wp.float64),
+    rigid_contact_stiffness: wp.array(dtype=wp.float32),
+    use_contact_stiffness: int,
     body_q: wp.array(dtype=wp.transform),
     body_jac_local: wp.array(dtype=wp.float64, ndim=3),
     env_contact_count: wp.array(dtype=int),
@@ -984,6 +1019,15 @@ def _scatter_sap_contacts_to_env_direct_f64_f32_pose(
     if denom != wp.float64(0.0):
         w0 = k0 / denom
         w1 = k1 / denom
+    contact_k = _sap_combine_stiffness(k0, k1)
+    # Collision producers may provide an already-combined contact stiffness.
+    # Prefer it over shape material stiffness when it is present and usable.
+    if use_contact_stiffness != 0:
+        contact_k_candidate = wp.float64(rigid_contact_stiffness[tid])
+        if wp.isfinite(contact_k_candidate) and contact_k_candidate > wp.float64(0.0):
+            contact_k = contact_k_candidate
+            w0 = wp.float64(0.5)
+            w1 = wp.float64(0.5)
     pC = w0 * x0 + w1 * x1
 
     env_contact_body0[env, slot] = b0
@@ -993,7 +1037,7 @@ def _scatter_sap_contacts_to_env_direct_f64_f32_pose(
     env_contact_point[env, slot] = pC
     env_contact_phi0[env, slot] = wp.dot(x1 - x0, cz) - rigid_contact_margin0[tid] - rigid_contact_margin1[tid]
     env_contact_mu[env, slot] = _contact_mu_pair(shape_material_mu, sh0, sh1, fallback_mu)
-    env_contact_k[env, slot] = _sap_combine_stiffness(k0, k1)
+    env_contact_k[env, slot] = contact_k
     env_contact_tau[env, slot] = _contact_tau_pair(shape_material_tau, sh0, sh1, fallback_tau)
 
     env_contact_R_WC[env, slot, 0, 0] = cx.x
@@ -1594,6 +1638,7 @@ class SapContactJacobian:
         self._empty_rigid_contact_point = wp.zeros((self.max_contacts,), dtype=wp.vec3, device=self.device)
         self._empty_rigid_contact_normal = wp.zeros((self.max_contacts,), dtype=wp.vec3, device=self.device)
         self._empty_rigid_contact_margin = wp.zeros((self.max_contacts,), dtype=wp.float32, device=self.device)
+        self._empty_rigid_contact_stiffness = wp.zeros((self.max_contacts,), dtype=wp.float32, device=self.device)
 
         self.local_joint_qd_sap_input_wp = None
         self.local_free_motion_joint_qd_sap_wp = None
@@ -1757,6 +1802,13 @@ class SapContactJacobian:
             if contacts.rigid_contact_margin1 is not None
             else self._empty_rigid_contact_margin
         )
+        rigid_contact_stiffness = (
+            contacts.rigid_contact_stiffness
+            if contacts.rigid_contact_stiffness is not None
+            else self._empty_rigid_contact_stiffness
+        )
+        # Keep the scatter kernels branch-safe when the optional stiffness array is absent.
+        use_contact_stiffness = 1 if contacts.rigid_contact_stiffness is not None else 0
         scatter_dim = int(self.max_contacts)
         has_f64_contacts = contacts.has_f64_rigid_contacts
         if contact_body_q_is_f32 and has_f64_contacts:
@@ -1778,6 +1830,8 @@ class SapContactJacobian:
                     contacts.rigid_contact_normald,
                     contacts.rigid_contact_margin0d,
                     contacts.rigid_contact_margin1d,
+                    rigid_contact_stiffness,
+                    int(use_contact_stiffness),
                     contact_body_q,
                     self.body_jac_local_wp,
                     self.contact_env_count_wp,
@@ -1820,6 +1874,8 @@ class SapContactJacobian:
                     rigid_contact_normal,
                     rigid_contact_margin0,
                     rigid_contact_margin1,
+                    rigid_contact_stiffness,
+                    int(use_contact_stiffness),
                     contact_body_q,
                     self.body_jac_local_wp,
                     self.contact_env_count_wp,
@@ -1870,6 +1926,8 @@ class SapContactJacobian:
                     contacts.rigid_contact_normald,
                     contacts.rigid_contact_margin0d,
                     contacts.rigid_contact_margin1d,
+                    rigid_contact_stiffness,
+                    int(use_contact_stiffness),
                     contact_body_q,
                     self.body_jac_local_wp,
                     self.contact_env_count_wp,
@@ -1912,6 +1970,8 @@ class SapContactJacobian:
                     rigid_contact_normal,
                     rigid_contact_margin0,
                     rigid_contact_margin1,
+                    rigid_contact_stiffness,
+                    int(use_contact_stiffness),
                     contact_body_q,
                     self.body_jac_local_wp,
                     self.contact_env_count_wp,

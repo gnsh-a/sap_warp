@@ -230,7 +230,9 @@ class SapControl:
 @dataclass(frozen=True)
 class SapContacts:
     """Compatibility contact bundle used by solver-facing SAP runtime code. It stores rigid contact
-    arrays and optional f64 mirror buffers.
+    arrays and optional f64 mirror buffers. `rigid_contact_stiffness` is an optional per-contact
+    value from Newton/SAP collision producers; when absent, contact preparation falls back to
+    shape material stiffness.
     """
     rigid_contact_count: wp.array | None = None
     rigid_contact_shape0: wp.array | None = None
@@ -240,6 +242,7 @@ class SapContacts:
     rigid_contact_normal: wp.array | None = None
     rigid_contact_margin0: wp.array | None = None
     rigid_contact_margin1: wp.array | None = None
+    rigid_contact_stiffness: wp.array | None = None
     rigid_contact_point0d: wp.array | None = None
     rigid_contact_point1d: wp.array | None = None
     rigid_contact_normald: wp.array | None = None
@@ -433,6 +436,7 @@ def sap_contacts_from_newton(contacts: SapContacts | Any | None) -> SapContacts:
         rigid_contact_normal=getattr(contacts, "rigid_contact_normal", None),
         rigid_contact_margin0=getattr(contacts, "rigid_contact_margin0", None),
         rigid_contact_margin1=getattr(contacts, "rigid_contact_margin1", None),
+        rigid_contact_stiffness=getattr(contacts, "rigid_contact_stiffness", None),
         rigid_contact_point0d=getattr(contacts, "rigid_contact_point0d", None),
         rigid_contact_point1d=getattr(contacts, "rigid_contact_point1d", None),
         rigid_contact_normald=getattr(contacts, "rigid_contact_normald", None),
