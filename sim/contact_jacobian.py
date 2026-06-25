@@ -1718,9 +1718,11 @@ class SapContactJacobian:
             wp.copy(self.local_joint_qd_sap_input_wp, self.free_motion.joint_qd_sap_input)
             wp.copy(self.local_free_motion_joint_qd_sap_wp, self.free_motion.free_motion_joint_qd_sap)
 
-        active_count = self.max_contacts
+        # Report the producer's real count while bounding solver-facing work to allocated capacity.
+        total_input_contacts = self._total_rigid_contact_count(contacts)
+        active_count = min(self.max_contacts, max(total_input_contacts, 0))
         contact_capacity = max(1, min(self.max_rigid_contact, int(self.contact_env_phi0_wp.shape[1])))
-        truncated = 0
+        truncated = max(0, total_input_contacts - self.max_contacts)
 
         wp.launch(
             _assemble_body_origin_jacobians_local_sap,
